@@ -1,8 +1,7 @@
+#if defined(DM_PLATFORM_IOS)
 
 #include "icloud.h"
 #include <dmsdk/sdk.h>
-
-
 
 void Cloud_TriggerCallback()
 {
@@ -210,3 +209,5 @@ static dmExtension::Result CloudFinalize(dmExtension::Params* params)
 }
 
 DM_DECLARE_EXTENSION(icloud, "icloud", CloudAppInitialize, CloudAppFinalize, CloudInitialize, CloudUpdate, 0, CloudFinalize);
+
+#endif // DM_PLATFORM_IOS

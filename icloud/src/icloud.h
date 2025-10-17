@@ -1,5 +1,5 @@
 #pragma once
-
+#if defined(DM_PLATFORM_IOS)
 
 #include <dmsdk/sdk.h>
 
@@ -46,3 +46,4 @@ extern char* g_CloudQueued_key;
 extern char* g_CloudQueued_data;
 extern char* g_CloudQueued_message;
 
+#endif // DM_PLATFORM_IOS
