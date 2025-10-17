@@ -1,0 +1,47 @@
+local dl = require("dirtylarry.dirtylarry")
+
+local lines = {}
+local function log(msg, ...)
+    msg = msg:format(...)
+    print(msg)
+
+    table.insert(lines, 1, msg)
+    table.remove(lines, 10)
+    gui.set_text(gui.get_node("test_text"), table.concat(lines, "\n"))
+end
+
+-- Example iCloud save/load usage
+local function cloud_save(self, key, value)
+    log("Saving to iCloud: %s = %s", key, value)
+    icloud.cloud_save(key, value)
+end
+
+local function cloud_load(self, key)
+    log("Loading from iCloud: %s", key)
+    icloud.cloud_load(key, function(self, data)
+        for k,v in pairs(data) do
+            log("%s: %s", k, tostring(v))
+        end
+    end)
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    if icloud.cloud_is_supported() then
+        log("iCloud supported!")
+    else
+        log("iCloud not supported...")
+    end
+end
+
+function on_input(self, action_id, action)
+    if icloud.cloud_is_supported() then
+        dl:button("save", action_id, action, function()
+            cloud_save(self, "test_key", "test_value")
+        end)
+
+        dl:button("load", action_id, action, function()
+            cloud_load(self, "test_key")
+        end)
+    end
+end

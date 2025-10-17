@@ -1,0 +1,13 @@
+name: icloud
+
+platforms:
+    osx:
+        context:
+            frameworks: []
+            flags: ["-std=c++11", "-stdlib=libc++"]
+            libs: ["c++"]
+
+    ios:
+        context:
+            frameworks: []
+            defines:    ['SUPPORTS_ICLOUD']

@@ -1,0 +1,120 @@
+- name: icloud
+  type: table
+  desc: Functions and constants for interacting with iCloud (simple cloud storage) [icon:ios]
+  members:
+
+  # Simple cloud storage API (key/value) - wrapper around cloud_* native functions
+  - name: cloud_is_supported
+    type: function
+    desc: Check if the simple iCloud key/value storage is available.
+    returns:
+    - name: supported
+      type: boolean
+      desc: true if cloud storage supported, false otherwise.
+
+  - name: cloud_set_listener
+    type: function
+    desc: Set a listener function that receives cloud operation results and sync events.
+    parameters:
+    - name: listener
+      type: function
+      desc: Listener function called for cloud callbacks.
+      parameters:
+      - name: self
+        type: object
+        desc: The current object.
+      - name: event
+        type: table
+        desc: Event data. Typical fields: type ("save"|"load"|"delete"|"sync"|"error"), key, data, error.
+    returns:
+    - name: success
+      type: boolean
+      desc: true if listener was set.
+
+  - name: cloud_save
+    type: function
+    desc: Save a string value to iCloud key/value store.
+    parameters:
+    - name: key
+      type: string
+      desc: Key to save.
+    - name: data
+      type: string
+      desc: String data to save.
+    - name: callback
+      type: function
+      desc: Optional callback to receive result for this call. If provided this will be set as the listener for the call.
+      parameters:
+      - name: self
+        type: object
+        desc: The current object.
+      - name: event
+        type: table
+        desc: Result event: { type = "save", key = key, success = boolean, error = string optional }.
+    returns:
+    - name: success
+      type: boolean
+      desc: true if the save was initiated successfully.
+
+  - name: cloud_load
+    type: function
+    desc: Load a string value from iCloud key/value store.
+    parameters:
+    - name: key
+      type: string
+      desc: Key to load.
+    - name: callback
+      type: function
+      desc: Optional callback to receive result. If provided this will be set as the listener for the call.
+      parameters:
+      - name: self
+        type: object
+        desc: The current object.
+      - name: event
+        type: table
+        desc: Result event: { type = "load", key = key, success = boolean, data = string optional, error = string optional }.
+    returns:
+    - name: success
+      type: boolean
+      desc: true if the load was initiated successfully.
+
+  - name: cloud_delete
+    type: function
+    desc: Delete a key from iCloud key/value store.
+    parameters:
+    - name: key
+      type: string
+      desc: Key to delete.
+    - name: callback
+      type: function
+      desc: Optional callback to receive result. If provided this will be set as the listener for the call.
+      parameters:
+      - name: self
+        type: object
+        desc: The current object.
+      - name: event
+        type: table
+        desc: Result event: { type = "delete", key = key, success = boolean, error = string optional }.
+    returns:
+    - name: success
+      type: boolean
+      desc: true if the delete was initiated successfully.
+
+  - name: cloud_sync
+    type: function
+    desc: Trigger a sync with iCloud and request the latest values.
+    parameters:
+    - name: callback
+      type: function
+      desc: Optional callback to receive sync events. If provided this will be set as the listener for the call.
+      parameters:
+      - name: self
+        type: object
+        desc: The current object.
+      - name: event
+        type: table
+        desc: Sync event data: { type = "sync", success = boolean, changes = table optional, error = string optional }.
+    returns:
+    - name: success
+      type: boolean
+      desc: true if the sync was initiated successfully.

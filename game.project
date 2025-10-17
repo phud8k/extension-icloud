@@ -1,0 +1,20 @@
+[project]
+title = extension-icloud
+dependencies = https://github.com/andsve/dirtylarry/archive/master.zip
+
+[script]
+shared_state = 1
+
+[library]
+include_dirs = icloud
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[display]
+width = 640
+height = 1136
+
+[ios]
+bundle_identifier = com.defold.extension.icloud
+
