@@ -1,2 +1,6 @@
+#if !defined(DM_PLATFORM_IOS)
+extern "C" void icloud()
+{
 
-// No iCloud functionality on non-iOS platforms.
+}
+#endif
