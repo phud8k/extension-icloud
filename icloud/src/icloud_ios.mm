@@ -16,6 +16,7 @@ char* g_CloudQueued_result = 0;
 char* g_CloudQueued_key = 0;
 char* g_CloudQueued_data = 0;
 char* g_CloudQueued_message = 0;
+size_t g_CloudQueued_data_len = 0;
 
 void Cloud_ResetQueued()
 {
@@ -23,6 +24,7 @@ void Cloud_ResetQueued()
     if (g_CloudQueued_key) { free(g_CloudQueued_key); g_CloudQueued_key = 0; }
     if (g_CloudQueued_data) { free(g_CloudQueued_data); g_CloudQueued_data = 0; }
     if (g_CloudQueued_message) { free(g_CloudQueued_message); g_CloudQueued_message = 0; }
+    g_CloudQueued_data_len = 0;
 }
 
 void Cloud_QueueCallback(const char* result, const char* key, const char* data, const char* message)
@@ -139,7 +141,40 @@ bool Cloud_SaveImpl(const char* key, const void* data, size_t data_len, lua_Stat
     return true;
 }
 
-// Load binary data (bytes) from iCloud Key-Value store, returning as base64 string in callback
+// Post a queued result that includes an already-allocated buffer (takes ownership)
+void PostResultToQueue_Buffer(const char* result, const char* key, unsigned char* data_buf, size_t data_len, const char* message)
+{
+    // Free any previous queued memory first (safer)
+    if (g_CloudQueued_result) { free(g_CloudQueued_result); g_CloudQueued_result = NULL; }
+    if (g_CloudQueued_key)    { free(g_CloudQueued_key);    g_CloudQueued_key = NULL; }
+    if (g_CloudQueued_message){ free(g_CloudQueued_message);g_CloudQueued_message = NULL; }
+    if (g_CloudQueued_data)   { free(g_CloudQueued_data);   g_CloudQueued_data = NULL; g_CloudQueued_data_len = 0; }
+
+    if (result) {
+        g_CloudQueued_result = strdup(result);
+    } else {
+        g_CloudQueued_result = strdup("ERROR");
+    }
+
+    if (key) {
+        g_CloudQueued_key = strdup(key);
+    } else {
+        g_CloudQueued_key = strdup("");
+    }
+
+    if (message) {
+        g_CloudQueued_message = strdup(message);
+    } else {
+        g_CloudQueued_message = strdup("");
+    }
+
+    // take ownership of data_buf (may be NULL)
+    g_CloudQueued_data = (char*)data_buf;
+    g_CloudQueued_data_len = data_len;
+}
+
+
+// Load binary data (bytes) from iCloud Key-Value store, decode base64 and queue raw bytes
 bool Cloud_LoadImpl(const char* key, lua_State* L, int callback_index)
 {
     if (!key) return false;
@@ -156,25 +191,39 @@ bool Cloud_LoadImpl(const char* key, lua_State* L, int callback_index)
         return true;
     }
 
-    NSString* base64 = nil;
-    if ([obj isKindOfClass:[NSString class]]) {
-        base64 = (NSString*)obj;
-    } else {
+    if (![obj isKindOfClass:[NSString class]]) {
         PostResultToQueue(@"ERROR", nkey, @"", @"unsupported_value_type");
         return true;
     }
 
-    // Decode base64 and print length and hex dump of first and last 16 bytes
+    NSString* base64 = (NSString*)obj;
+
+    // Decode base64 to NSData
     NSData* decoded = [[NSData alloc] initWithBase64EncodedString:base64 options:0];
     if (!decoded) {
-        dmLogInfo("[Cloud_LoadImpl] key=%s, base64 decode failed", key);
         PostResultToQueue(@"ERROR", nkey, @"", @"base64_decode_failed");
         return true;
     }
 
-    // Return the binary data as base64 string in the callback (string-safe)
-    NSString* reencodedBase64 = [decoded base64EncodedStringWithOptions:0];
-    PostResultToQueue(@"SUCCESS", nkey, reencodedBase64, @"");
+    // Allocate buffer and copy bytes. Caller (Cloud_ResetQueued) must free this.
+    size_t len = (size_t)[decoded length];
+    if (len == 0) {
+        // Empty data -> queue empty string as before
+        PostResultToQueue(@"SUCCESS", nkey, @"", @"");
+        return true;
+    }
+
+    unsigned char* buf = (unsigned char*)malloc(len);
+    if (!buf) {
+        PostResultToQueue(@"ERROR", nkey, @"", @"alloc_failed");
+        return true;
+    }
+    memcpy(buf, [decoded bytes], len);
+
+    // Use the buffer-aware poster which takes ownership of buf
+    // Convert NSString key/result/message into C strings for PostResultToQueue_Buffer
+    const char* ckey = [nkey UTF8String];
+    PostResultToQueue_Buffer("SUCCESS", ckey, buf, len, "");
     return true;
 }
 

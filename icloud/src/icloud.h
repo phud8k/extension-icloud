@@ -45,5 +45,6 @@ extern char* g_CloudQueued_result;
 extern char* g_CloudQueued_key;
 extern char* g_CloudQueued_data;
 extern char* g_CloudQueued_message;
+extern size_t g_CloudQueued_data_len;
 
 #endif // DM_PLATFORM_IOS

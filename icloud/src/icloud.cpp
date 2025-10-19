@@ -28,41 +28,20 @@ void Cloud_TriggerCallback()
                 lua_pushstring(Lc, g_CloudQueued_key ? g_CloudQueued_key : "");
                 lua_settable(Lc, -3);
 
+                // push binary bytes directly
                 lua_pushstring(Lc, "data");
+                if (g_CloudQueued_data && g_CloudQueued_data_len > 0)
+                {
+                    //dmLogInfo("iCloud Pushing binary data to Lua: len=%zu, first bytes: %02x %02x %02x ...", 
+                    //    g_CloudQueued_data_len, 
+                    //    (unsigned char)g_CloudQueued_data[0], 
+                    //    (unsigned char)g_CloudQueued_data[1], 
+                    //    (unsigned char)g_CloudQueued_data[2]);
 
-                // Minimal base64 decoder
-                if (g_CloudQueued_data && g_CloudQueued_data[0]) {
-                    static const unsigned char b64_table[256] = {
-                        64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,
-                        64,64,64,64,64,64,64,64,64,64,64,62,64,64,64,63,52,53,54,55,56,57,58,59,60,61,64,64,64, 0,64,64,
-                        64, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,64,64,64,64,64,
-                        64,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,64,64,64,64,64,
-                        64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,
-                        64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,
-                        64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,
-                        64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64
-                    };
-                    const char* src = g_CloudQueued_data;
-                    size_t slen = strlen(src);
-                    size_t out_len = (slen/4)*3;
-                    unsigned char* out = (unsigned char*)malloc(out_len);
-                    size_t j = 0;
-                    unsigned char block[4];
-                    for (size_t i = 0; i < slen;) {
-                        int k = 0;
-                        for (; k < 4 && i < slen; ++i) {
-                            unsigned char c = (unsigned char)src[i];
-                            if (b64_table[c] != 64) block[k++] = b64_table[c];
-                        }
-                        if (k == 4) {
-                            out[j++] = (block[0] << 2) | (block[1] >> 4);
-                            if (src[i-2] != '=') out[j++] = (block[1] << 4) | (block[2] >> 2);
-                            if (src[i-1] != '=') out[j++] = (block[2] << 6) | block[3];
-                        }
-                    }
-                    lua_pushlstring(Lc, (const char*)out, j);
-                    free(out);
-                } else {
+                    lua_pushlstring(Lc, (const char*)g_CloudQueued_data, g_CloudQueued_data_len);
+                }
+                else
+                {
                     lua_pushstring(Lc, "");
                 }
                 lua_settable(Lc, -3);
